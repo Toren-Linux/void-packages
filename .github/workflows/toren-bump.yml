@@ -1,0 +1,94 @@
+name: toren-bump
+
+# Open one pull request into Toren when any package in .toren/stack has a
+# newer upstream release. It never merges. .toren/bump.sh does the work: the
+# new version and checksum, the common/shlibs line when a library's soname
+# changed, and a rebuild of every stack package built against it.
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: toren-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.repository == 'Toren-Linux/void-packages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.TOREN_BOT_TOKEN || secrets.ASURA_BOT_TOKEN || github.token }}
+    steps:
+      - name: Which token
+        env:
+          BOT: ${{ secrets.TOREN_BOT_TOKEN || secrets.ASURA_BOT_TOKEN }}
+        run: |
+          if [ -n "$BOT" ]; then
+            echo "Using the bot token secret."
+          else
+            echo "::warning::TOREN_BOT_TOKEN is not set (or not visible to this workflow): using GitHub's built-in token, which may not push here. See .toren/README.md."
+          fi
+      - uses: actions/checkout@v5
+        with:
+          ref: Toren
+          # A token with the workflows permission: GitHub's built-in token
+          # may not push commits that touch .github/workflows, and pull
+          # requests it opens do not start other workflows (Check build).
+          token: ${{ secrets.TOREN_BOT_TOKEN || secrets.ASURA_BOT_TOKEN || github.token }}
+      - name: Update the stack and commit each change
+        id: bump
+        run: |
+          set -eu
+          # Void's commit lint (common/scripts/lint-commits) rejects noreply
+          # authors; the script writes "pkg: update to X." subjects.
+          git config user.name "mohitjoer"
+          git config user.email "mohitjoe.r@gmail.com"
+          git checkout -B toren-bump-work
+          sh .toren/bump.sh
+          echo "changes=$(tr '\n' ' ' < /tmp/toren-bump.changes)" >> "$GITHUB_OUTPUT"
+      - name: Open the pull request
+        if: steps.bump.outputs.changes != ''
+        run: |
+          set -eu
+          changes="${{ steps.bump.outputs.changes }}"
+          branch="bump/$(echo "$changes" | sha256sum | cut -c1-12)"
+          # The same releases already have a branch: a pull request holds them,
+          # perhaps with fixes pushed by hand. Never overwrite it.
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            echo "$branch already exists; leaving it and its pull request alone"
+            exit 0
+          fi
+          title="hyprland stack:"
+          {
+            echo "Newer upstream releases (opened by toren-bump; never merged automatically)."
+            echo
+            for c in $changes; do
+              IFS=: read -r pkg old new upstream <<EOT
+          $c
+          EOT
+              title="$title $pkg $old -> $new,"
+              echo "- $pkg: $old -> $new (https://github.com/$upstream/releases/tag/v$new)"
+            done
+            echo
+            echo "Library soname changes were read from each release's CMakeLists.txt:"
+            echo "common/shlibs is updated and the stack packages built against them"
+            echo "are rebuilt in their own commits."
+            if [ -s /tmp/toren-bump.notes ]; then
+              echo
+              echo "Check by hand:"
+              cat /tmp/toren-bump.notes
+            fi
+          } > /tmp/body
+          title=${title%,}
+          git push origin "HEAD:refs/heads/$branch" || {
+            echo "::error::pushing $branch was refused: check that the TOREN_BOT_TOKEN secret exists and has Contents and Workflows read/write on this repository (see .toren/README.md)"
+            exit 1
+          }
+          gh pr create --base Toren --head "$branch" --title "$title" --body-file /tmp/body

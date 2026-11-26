@@ -1,4 +1,4 @@
-# Packages ASURA maintains on this branch, and the upstream git repository
+# Packages Toren maintains on this branch, and the upstream git repository
 # each follows. The version-bump workflow reads this list.
 #
 # An optional third column keeps a package within a release series: "7"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find libraries the ASURA stack links against whose soname changed in Void,
+"""Find libraries the Toren stack links against whose soname changed in Void,
 bump revision= of the affected stack packages, update common/shlibs, and
 optionally open a pull request into Toren.
 
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STACK_FILE = os.path.join(REPO_ROOT, ".asura", "stack")
+STACK_FILE = os.path.join(REPO_ROOT, ".toren", "stack")
 SHLIBS_FILE = os.path.join(REPO_ROOT, "common", "shlibs")
 
 
@@ -77,7 +77,7 @@ def get_shlib_changes(old_ref, new_ref, skip):
 
     Only real bumps count: a package that had a soname at old_ref and has a
     different one at new_ref. Newly added libraries need no rebuild, and the
-    stack's own libraries (skip) are ASURA's, not Void's, to change.
+    stack's own libraries (skip) are Toren's, not Void's, to change.
     """
     old, new = shlib_lines(old_ref), shlib_lines(new_ref)
     changes = {}
@@ -110,7 +110,7 @@ def bump_package_revision(pkg, reason=""):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Watch for shlib soname bumps affecting ASURA stack")
+    parser = argparse.ArgumentParser(description="Watch for shlib soname bumps affecting the Toren stack")
     parser.add_argument("--old", required=True, help="Void's master before the sync")
     parser.add_argument("--new", required=True, help="Void's master after the sync")
     parser.add_argument("--commit", action="store_true", help="Commit revbumps adhering to Void commit lint")
@@ -118,7 +118,7 @@ def main():
     args = parser.parse_args()
 
     stack_pkgs = get_stack_packages()
-    print(f"shlib-watch: tracking {len(stack_pkgs)} packages in .asura/stack")
+    print(f"shlib-watch: tracking {len(stack_pkgs)} packages in .toren/stack")
 
     print(f"shlib-watch: Void's changes {args.old}..{args.new}")
     if args.old == args.new:

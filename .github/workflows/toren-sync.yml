@@ -1,4 +1,4 @@
-name: asura-sync
+name: toren-sync
 
 # Keep master identical to Void's, and merge it into Toren.
 
@@ -12,7 +12,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: asura-sync
+  group: toren-sync
   cancel-in-progress: false
 
 jobs:
@@ -23,12 +23,12 @@ jobs:
     steps:
       - name: Which token
         env:
-          BOT: ${{ secrets.ASURA_BOT_TOKEN }}
+          BOT: ${{ secrets.TOREN_BOT_TOKEN || secrets.ASURA_BOT_TOKEN }}
         run: |
           if [ -n "$BOT" ]; then
-            echo "Using the ASURA_BOT_TOKEN secret."
+            echo "Using the bot token secret."
           else
-            echo "::warning::ASURA_BOT_TOKEN is not set (or not visible to this workflow): using GitHub's built-in token, which may not push here. See .asura/README.md."
+            echo "::warning::TOREN_BOT_TOKEN is not set (or not visible to this workflow): using GitHub's built-in token, which may not push here. See .toren/README.md."
           fi
       - uses: actions/checkout@v5
         with:
@@ -36,14 +36,14 @@ jobs:
           # A token with the workflows permission: GitHub's built-in token
           # may not push commits that touch .github/workflows (every rebase
           # rewrites them), and pull requests it opens do not start other
-          # workflows (Check build). See .asura/README.md.
-          token: ${{ secrets.ASURA_BOT_TOKEN || github.token }}
+          # workflows (Check build). See .toren/README.md.
+          token: ${{ secrets.TOREN_BOT_TOKEN || secrets.ASURA_BOT_TOKEN || github.token }}
           fetch-depth: 0
       - name: Merge Void's master into Toren
         run: |
           set -eu
-          git config user.name "asura-sync"
-          git config user.email "asura-sync@users.noreply.github.com"
+          git config user.name "toren-sync"
+          git config user.email "toren-sync@users.noreply.github.com"
           git remote add void https://github.com/void-linux/void-packages.git
           git fetch --no-tags void master
           new=$(git rev-parse void/master)
@@ -54,7 +54,7 @@ jobs:
           echo "VOID_NEW=$new" >>"$GITHUB_ENV"
           # master stays an exact copy of Void's.
           if ! git push origin "$new:refs/heads/master"; then
-            echo "::error::pushing master was refused: check that the ASURA_BOT_TOKEN secret exists and has Contents and Workflows read/write on this repository (see .asura/README.md)"
+            echo "::error::pushing master was refused: check that the TOREN_BOT_TOKEN secret exists and has Contents and Workflows read/write on this repository (see .toren/README.md)"
             exit 1
           fi
           if git merge-base --is-ancestor "$new" HEAD; then
@@ -72,6 +72,6 @@ jobs:
           echo "merged Void's master ($new) into Toren"
       - name: Watch for soname bumps and open pull requests for affected stack packages
         env:
-          GH_TOKEN: ${{ secrets.ASURA_BOT_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.TOREN_BOT_TOKEN || secrets.ASURA_BOT_TOKEN || github.token }}
         run: |
-          python3 .asura/shlib-watch.py --old "$VOID_OLD" --new "$VOID_NEW" --commit --pr
+          python3 .toren/shlib-watch.py --old "$VOID_OLD" --new "$VOID_NEW" --commit --pr
