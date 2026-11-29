@@ -1,0 +1,141 @@
+name: toren-publish
+
+# Publish the Hyprland stack as a signed XBPS repository, served by GitHub
+# Pages at https://toren-linux.github.io/void-packages/current.
+#
+# - Every push to Toren builds only the packages in .toren/stack whose
+#   version or revision changed (.toren/publish.sh); the rest are taken from
+#   the repository as it is published now.
+# - Before anything is published, the new Hyprland must parse Toren Linux's
+#   configuration (.toren/verify.sh). A release that breaks the desktop fails
+#   here and the published repository stays as it was.
+# - It is signed with the same key as Toren Linux's own repository (the
+#   XBPS_SIGNING_KEY secret), so machines need to trust only one key. Without
+#   the secret nothing is published.
+# - Pages must use GitHub Actions as its source (Settings, Pages).
+
+on:
+  push:
+    branches: [Toren]
+    paths:
+      - "srcpkgs/**"
+      - "common/shlibs"
+      - ".toren/**"
+      - ".github/workflows/toren-publish.yml"
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: "Build every package again, ignoring what is published"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toren-publish
+  cancel-in-progress: false
+
+env:
+  PUBLISHED_URL: https://toren-linux.github.io/void-packages/current
+  TOREN_REPO: https://github.com/mohitjoer/Toren-Linux.git
+  TOREN_BRANCH: dev-unstable
+
+jobs:
+  build:
+    name: Build what changed and check it against Toren
+    if: github.repository == 'Toren-Linux/void-packages'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      HAS_KEY: ${{ secrets.XBPS_SIGNING_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Build the changed packages (Void container)
+        env:
+          REBUILD: ${{ inputs.rebuild && 'yes' || '' }}
+        run: |
+          set -o pipefail
+          url="$PUBLISHED_URL"
+          [ -n "$REBUILD" ] && url=""
+          # --privileged: xbps-src's uchroot needs it, as in Void's own CI.
+          docker run --rm --privileged -v "$PWD":/vp -w /vp -e GITHUB_ACTIONS \
+            ghcr.io/void-linux/void-glibc-full:latest sh -euc '
+              xbps-install -Syu xbps >/dev/null && xbps-install -yu >/dev/null
+              xbps-install -y bash sudo curl git >/dev/null
+              sh .toren/publish.sh /vp/out/current '"$url" 2>&1 | tee build.log
+          sudo chown -R "$(id -u):$(id -g)" .
+          echo "### Built" >>"$GITHUB_STEP_SUMMARY"
+          if [ -s out/current/.built ]; then
+            sed 's/^/- /' out/current/.built >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nothing changed; the published packages are reused." >>"$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check the stack against Toren's configuration (clean container)
+        run: |
+          set -o pipefail
+          git clone --depth 1 -b "$TOREN_BRANCH" "$TOREN_REPO" toren
+          docker run --rm -v "$PWD/out/current":/repo:ro -v "$PWD/toren":/toren:ro -v "$PWD/.toren":/scripts:ro -e GITHUB_ACTIONS \
+            ghcr.io/void-linux/void-glibc-full:latest sh /scripts/verify.sh /repo /toren 2>&1 | tee verify.log
+
+      - name: Write the signing key
+        if: env.HAS_KEY == 'true'
+        env:
+          XBPS_SIGNING_KEY_PEM: ${{ secrets.XBPS_SIGNING_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$XBPS_SIGNING_KEY_PEM" > signing-key.pem
+
+      - name: Sign the repository (Void container)
+        if: env.HAS_KEY == 'true'
+        run: |
+          docker run --rm -v "$PWD":/vp -w /vp -e XBPS_SIGNING_KEY=/vp/signing-key.pem \
+            ghcr.io/void-linux/void-glibc-full:latest sh -euc '
+              xbps-install -Syu xbps >/dev/null
+              sh .toren/sign.sh /vp/out/current'
+          rm -f signing-key.pem
+          sudo chown -R "$(id -u):$(id -g)" out
+
+      - name: Say why nothing is published
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::XBPS_SIGNING_KEY is not set, so nothing is published (.toren/README.md)"
+
+      - name: Upload the repository for Pages
+        if: env.HAS_KEY == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/
+
+      - name: Show why the job failed
+        if: failure()
+        run: |
+          rm -f signing-key.pem
+          for log in verify.log build.log; do
+            [ -f "$log" ] || continue
+            { echo "### The last lines of $log"; echo '```'; tail -n 40 "$log" | sed 's/\x1b\[[0-9;]*m//g'; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+            break
+          done
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: build
+    if: github.repository == 'Toren-Linux/void-packages'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    env:
+      HAS_KEY: ${{ secrets.XBPS_SIGNING_KEY != '' }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}current
+    steps:
+      - name: Deploy
+        id: deploy
+        if: env.HAS_KEY == 'true'
+        uses: actions/deploy-pages@v4

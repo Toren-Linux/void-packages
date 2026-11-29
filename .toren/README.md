@@ -26,9 +26,23 @@ Workflows (on `Toren`):
 - Void's own `Check build` workflow lints and builds every package a pull
   request changes.
 
-Toren Linux's main repository (mohitjoer/Toren-Linux) builds the stack from
-`Toren`, tests it against Toren's desktop, and publishes it in Toren's signed
-package repository.
+- `toren-publish`: on every push to `Toren`, `.toren/publish.sh` builds the
+  packages in `.toren/stack` whose version or revision changed (the rest come
+  from the repository as it is published), `.toren/verify.sh` installs the
+  new Hyprland in a clean container and has it parse Toren Linux's
+  configuration (`session/hyprland/hyprland.lua` on `dev-unstable`), and only
+  then `.toren/sign.sh` signs it and it is published by GitHub Pages:
+
+      https://toren-linux.github.io/void-packages/current
+
+  If the check fails, nothing is published and machines keep the stack they
+  have. Run it by hand with "rebuild" set to build every package again.
+
+This is the stack repository. Toren Linux's own repository (the `toren`
+package) is published by mohitjoer/Toren-Linux and requires
+`hyprland>=0.57`; `/etc/xbps.d/toren.conf` on every Toren machine lists
+both, signed with the same key. A change on `Toren` reaches machines on
+their next `toren update` without waiting for a Toren Linux commit.
 
 When a library's soname changes and the bump could not tell (it says so in
 the pull request), add its new line to `common/shlibs` and bump `revision=` of
@@ -42,6 +56,11 @@ every package built against it (xbps-src names them).
   Contents, Pull requests and Workflows set to read and write. The sync needs
   it to push when a merge from Void changes Void's workflow files, and the
   bump needs it so its pull requests start Check build.
+- Secret `XBPS_SIGNING_KEY`: the private key (PEM) Toren Linux's repository
+  is signed with, the same value as that repository's secret of the same
+  name. Without it the stack is built and checked but not published.
+- Pages: Settings, Pages, Source "GitHub Actions"; and in Settings,
+  Environments, github-pages, allow deployments from `Toren`.
 - Void's own workflows that only make sense in Void's repository (Stale
   Cleanup, Build buildroot containers) run their jobs only there: in this
   fork they show as skipped. Nothing to disable by hand.
