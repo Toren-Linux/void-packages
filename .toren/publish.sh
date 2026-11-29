@@ -105,8 +105,16 @@ built=""
 jobs=$(nproc 2>/dev/null || echo 2)
 for pkg in $STACK; do
 	[ -d "srcpkgs/$pkg" ] || { echo "publish: srcpkgs/$pkg is missing" >&2; exit 1; }
-	pkgver=$(as_builder ./xbps-src show "$pkg" | sed -n 's/^pkgver:[[:space:]]*//p' | head -n1)
-	[ -n "$pkgver" ] || { echo "publish: cannot read the version of $pkg" >&2; exit 1; }
+	# xbps-src show prints "version:" and "revision:" (there is no pkgver).
+	info=$(as_builder ./xbps-src show "$pkg")
+	ver=$(printf '%s\n' "$info" | sed -n 's/^version:[[:space:]]*//p' | head -n1)
+	rev=$(printf '%s\n' "$info" | sed -n 's/^revision:[[:space:]]*//p' | head -n1)
+	if [ -z "$ver" ] || [ -z "$rev" ]; then
+		echo "publish: cannot read the version of $pkg" >&2
+		printf '%s\n' "$info" | head -n 5 >&2
+		exit 1
+	fi
+	pkgver="$pkg-${ver}_${rev}"
 	if [ -e "$OUT_DIR/$pkgver.$ARCH.xbps" ] || [ -e "$OUT_DIR/$pkgver.noarch.xbps" ]; then
 		echo "publish: $pkgver is published"
 		continue
