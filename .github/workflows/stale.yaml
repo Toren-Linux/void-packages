@@ -8,7 +8,7 @@ on:
 
 jobs:
   stale:
-    # Void's own upkeep: skipped in ASURA's fork.
+    # Void's own upkeep: skipped in Toren's fork.
     if: github.repository == 'void-linux/void-packages'
     runs-on: ubuntu-latest
     permissions:
