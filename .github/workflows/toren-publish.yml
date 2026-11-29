@@ -116,7 +116,10 @@ jobs:
           rm -f signing-key.pem
           for log in verify.log build.log; do
             [ -f "$log" ] || continue
-            { echo "### The last lines of $log"; echo '```'; tail -n 40 "$log" | sed 's/\x1b\[[0-9;]*m//g'; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+            tail -n 40 "$log" | sed 's/\x1b\[[0-9;]*m//g' > tail.log
+            { echo "### The last lines of $log"; echo '```'; cat tail.log; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+            # Annotations are readable without signing in; the log is not.
+            tail -n 15 tail.log | sed 's/%/%25/g' | awk -v f="$log" '{ m = m (NR > 1 ? "%0A" : "") $0 } END { print "::error title=Last lines of " f "::" m }'
             break
           done
 
