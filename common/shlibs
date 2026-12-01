@@ -1009,7 +1009,7 @@ libwapcaplet.so.0 libwapcaplet-0.1.0_1
 libcss.so.0 libcss-0.1.1_1
 libhubbub.so.0 libhubbub-0.1.1_1
 libhs.so.5 vectorscan-5.4.11_1
-liblutok.so.3 lutok-0.4_1
+liblutok.so.4 lutok-0.7.1_1
 libmtdev.so.1 mtdev-1.1.2_1
 libcryptsetup.so.12 libcryptsetup-2.3.4_2
 libgusb.so.2 libgusb-0.1.3_1
@@ -4668,6 +4668,8 @@ libhyprcursor.so.0 hyprcursor-0.1.14_1
 libhyprgraphics.so.6 hyprgraphics-0.7.0_1
 libhyprwire.so.3 hyprwire-0.3.1_1
 libhyprtoolkit.so.7 hyprtoolkit-0.7.0_1
+libdatovka.so.11 libdatovka-0.8.0_1
+libhyprutils.so.10 hyprutils-0.11.0_1
 libblake3.so.0 libblake3-1.8.2_1
 libsexp.so.1 sfsexp-1.4.1_1
 libeot.so.0 libeot-0.01_1
