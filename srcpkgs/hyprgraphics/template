@@ -16,6 +16,10 @@ distfiles="https://github.com/hyprwm/hyprgraphics/archive/refs/tags/v${version}.
 checksum=5e460b1d9750b5345d4a8510bcbe91c89d30489c7f8ca29787a980d88874cd91
 nocross="ASURA builds this stack for x86_64 only"
 
+post_patch() {
+	vsed -i -E 's/([A-Za-z0-9_]+)\.append_range\(([^)]+)\);/\1.insert(\1.end(), \2.begin(), \2.end());/g' src/image/Image.cpp
+}
+
 post_install() {
 	vlicense LICENSE
 }
