@@ -7,7 +7,7 @@ configure_args="-DBUILD_TESTING=OFF"
 hostmakedepends="pkg-config"
 makedepends="hyprutils libdrm-devel pixman-devel cairo-devel pango-devel
  libjpeg-turbo-devel libwebp-devel file-devel libpng-devel librsvg-devel
- libjxl-devel libheif-devel MesaLib-devel"
+ libjxl-devel libheif-devel giflib-devel MesaLib-devel"
 short_desc="Hyprland graphics and resource utilities library"
 maintainer="mohitjoer <mohitjoe.r@gmail.com>"
 license="BSD-3-Clause"
@@ -21,7 +21,7 @@ post_install() {
 }
 
 hyprgraphics-devel_package() {
-	depends="${sourcepkg}>=${version}_${revision} hyprutils cairo-devel pango-devel MesaLib-devel libdrm-devel pixman-devel libpng-devel libjpeg-turbo-devel libwebp-devel librsvg-devel file-devel libjxl-devel libheif-devel"
+	depends="${sourcepkg}>=${version}_${revision} hyprutils cairo-devel pango-devel MesaLib-devel libdrm-devel pixman-devel libpng-devel libjpeg-turbo-devel libwebp-devel librsvg-devel file-devel libjxl-devel libheif-devel giflib-devel"
 	short_desc+=" - development files"
 	pkg_install() {
 		vmove usr/include
