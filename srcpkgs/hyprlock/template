@@ -18,7 +18,7 @@ nocross="ASURA builds this stack for x86_64 only"
 conf_files="/etc/pam.d/hyprlock"
 
 post_patch() {
-	vsed -i -e 's/CImage::/::CImage::/g' -e 's/ASP<CImage>/ASP<::CImage>/g' -e 's/AWP<CImage>/AWP<::CImage>/g' src/renderer/widgets/Image.cpp
+	vsed -i -e 's/CBox CImage::/using HyprlockCImage = ::CImage;\nCBox HyprlockCImage::/g' -e 's/CImage::/::CImage::/g' -e 's/ASP<CImage>/ASP<::CImage>/g' -e 's/AWP<CImage>/AWP<::CImage>/g' src/renderer/widgets/Image.cpp
 }
 
 post_install() {
