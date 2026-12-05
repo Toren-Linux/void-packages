@@ -1,7 +1,7 @@
 # Template file for 'hyprlock'
 pkgname=hyprlock
 version=0.9.7
-revision=2
+revision=3
 build_style=cmake
 configure_args="-DBUILD_TESTING=OFF"
 hostmakedepends="pkg-config hyprwayland-scanner wayland-devel"
@@ -16,6 +16,10 @@ distfiles="https://github.com/hyprwm/hyprlock/archive/refs/tags/v${version}.tar.
 checksum=01145790570ffabd31e9b528c517bdccae76f36e72d733f00c2696d9c3bf2c88
 nocross="ASURA builds this stack for x86_64 only"
 conf_files="/etc/pam.d/hyprlock"
+
+post_patch() {
+	vsed -i -e 's/CBox CImage::/using HyprlockWidgetImage = ::CImage; CBox HyprlockWidgetImage::/g' -e 's/CImage::/::CImage::/g' -e 's/ASP<CImage>/ASP<::CImage>/g' -e 's/AWP<CImage>/AWP<::CImage>/g' src/renderer/widgets/Image.cpp
+}
 
 post_install() {
 	vlicense LICENSE
