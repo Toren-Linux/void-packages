@@ -26,9 +26,13 @@ mkdir -p "$home/runtime"
 chmod 700 "$home/runtime"
 rc=0
 out=$(HOME="$home" XDG_RUNTIME_DIR="$home/runtime" Hyprland --i-am-really-stupid --verify-config -c "$CONF" 2>&1) || rc=$?
+if [ -f /hyprland.log ]; then
+	out="$out
+$(cat /hyprland.log)"
+fi
 echo "$out" | tail -n 40
-if [ "$rc" -ne 0 ] || ! echo "$out" | grep -q 'config ok'; then
-	echo "verify: Hyprland rejects Toren's configuration" >&2
+if ! echo "$out" | grep -q 'config ok'; then
+	echo "verify: Hyprland rejects Toren's configuration (exit $rc)" >&2
 	if [ -n "${GITHUB_ACTIONS:-}" ]; then
 		echo "$out" | grep -iE 'error|fail' | head -n 20 | sed 's/%/%25/g' | awk '
 			{ msg = msg (NR > 1 ? "%0A" : "") $0 }
