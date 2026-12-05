@@ -25,7 +25,7 @@ home=$(mktemp -d)
 mkdir -p "$home/runtime"
 chmod 700 "$home/runtime"
 rc=0
-out=$(HOME="$home" XDG_RUNTIME_DIR="$home/runtime" Hyprland --verify-config -c "$CONF" 2>&1) || rc=$?
+out=$(HOME="$home" XDG_RUNTIME_DIR="$home/runtime" Hyprland --i-am-really-stupid --verify-config -c "$CONF" 2>&1) || rc=$?
 echo "$out" | tail -n 40
 if [ "$rc" -ne 0 ] || ! echo "$out" | grep -q 'config ok'; then
 	echo "verify: Hyprland rejects Toren's configuration" >&2
