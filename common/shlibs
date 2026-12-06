@@ -2171,7 +2171,7 @@ libpolkit-qt6-core-1.so.1 polkit-qt6-0.200.0_1
 libpolkit-qt6-gui-1.so.1 polkit-qt6-0.200.0_1
 libpolkit-qt6-agent-1.so.1 polkit-qt6-0.200.0_1
 libfm-qt.so.14 libfm-qt5-1.4.0_1
-libfm-qt6.so.17 libfm-qt-2.3.0_1
+libfm-qt6.so.18 libfm-qt-2.5.0_1
 libqtermwidget5.so.1 qtermwidget-1.0.0_1
 libqtermwidget6.so.2 qtermwidget-qt6-2.0.0_1
 libmd4c.so.0 libmd4c-0.4.8_1
@@ -4709,3 +4709,4 @@ libcgif.so.0 cgif-0.5.3_1
 libdsk.so.5 libdsk-1.5.22_1
 libblend2d.so libblend2d-0.21.2_1
 libqjs.so.0 libquickjs-ng-0.18.0_1
+libsstp_api-0.so sstp-client-1.0.20_1
