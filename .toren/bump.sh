@@ -91,17 +91,29 @@ stack | while read -r pkg upstream series; do
 done
 
 # --- 2. rebuilds for changed sonames -----------------------------------------
-[ -s "$WORK/soname" ] || exit 0
+[ -s "$OUT" ] || exit 0
 updated=$(cut -d: -f1 "$OUT")
+touch "$WORK/soname"
 stack | while read -r dep _; do
 	case " $(echo $updated) " in *" $dep "*) continue ;; esac
 	tmpl="srcpkgs/$dep/template"
+	mdeps=$(awk '/^makedepends="/{flag=1} flag{print; if (/"$/) flag=0}' "$tmpl")
 	why=""
 	while read -r lib; do
-		grep -q "[[:space:]\"]$lib-devel\b" "$tmpl" || continue
+		printf '%s\n' "$mdeps" | grep -Eq "(^|[[:space:]\"])$lib(-devel)?([[:space:]\"]|\$)" || continue
 		ver=$(sed -n "s/^$lib:[^:]*:\([^:]*\):.*/\1/p" "$OUT")
 		why="${why:+$why, }$lib $ver"
 	done <"$WORK/soname"
+	# Void's repo still ships hyprpicker against an older libhyprutils soname;
+	# Check build's check-install pulls it unless hyprpicker is rebuilt too.
+	if [ -z "$why" ] && [ "$dep" = hyprpicker ]; then
+		case " $(echo $updated) " in
+		*" hyprutils "*)
+			ver=$(sed -n 's/^hyprutils:[^:]*:\([^:]*\):.*/\1/p' "$OUT")
+			why="hyprutils $ver"
+			;;
+		esac
+	fi
 	[ -n "$why" ] || continue
 	rev=$(sed -n 's/^revision=//p' "$tmpl")
 	sed -i "s/^revision=$rev\$/revision=$((rev + 1))/" "$tmpl"
