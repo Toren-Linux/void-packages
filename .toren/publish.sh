@@ -158,6 +158,9 @@ rm -f .names
 xbps-rindex -a ./*.xbps >/dev/null
 xbps-rindex -c . 2>/dev/null || true
 
+# 5. A dependency that had to be built once does not stay when Void has it.
+sh "$VP_DIR/.toren/prune.sh" "$OUT_DIR"
+
 if [ -n "$built" ]; then
 	echo "publish: built$built"
 	echo "$built" | tr ' ' '\n' | sed '/^$/d' >"$OUT_DIR/.built"
