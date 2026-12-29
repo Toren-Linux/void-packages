@@ -63,8 +63,8 @@ jobs:
           fi
           # A merge, like GitHub's "Sync fork" button: history is never
           # rewritten, so nothing is force-pushed.
-          if ! git merge --no-edit -m "Merge Void's master into Toren" void/master; then
-            git merge --abort || true
+          # Where both changed a package of the stack, the newer one is taken.
+          if ! sh .toren/merge.sh "$new"; then
             echo "::error::Void's master does not merge cleanly into Toren; resolve by hand (git merge void/master)"
             exit 1
           fi
