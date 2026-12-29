@@ -22,3 +22,11 @@ hypridle                        hyprwm/hypridle
 hyprlock                        hyprwm/hyprlock
 hyprpicker                      hyprwm/hyprpicker
 hyprland-guiutils               hyprwm/hyprland-guiutils
+
+# Programs people notice, kept newer than Void has them. Nothing else is built
+# against these.
+fzf                             junegunn/fzf
+starship                        starship/starship
+fastfetch                       fastfetch-cli/fastfetch
+atuin                           atuinsh/atuin
+mise                            jdx/mise

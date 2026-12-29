@@ -4,7 +4,9 @@ This repository is a fork of void-linux/void-packages.
 
 - `master` is always identical to Void's master. Never commit to it.
 - `Toren` is Void's master merged with the recipes Toren maintains: the Hyprland stack
-  (listed in `.toren/stack`) and the rebuilds their library changes need.
+  and a few programs kept newer than Void has them (all listed in `.toren/stack`), and the
+  rebuilds their library changes need. Where Void changed the same recipe, the newer version
+  is taken (`.toren/merge.sh`).
   All Toren work and every pull request targets `Toren`.
 
 Workflows (on `Toren`):
@@ -26,6 +28,8 @@ Workflows (on `Toren`):
 - Void's own `Check build` workflow lints and builds every package a pull
   request changes.
 
+- `toren-try`: on a push to a branch named `try/...`, builds and checks what
+  `toren-publish` would, runs the programs, and publishes nothing.
 - `toren-publish`: on every push to `Toren`, `.toren/publish.sh` builds the
   packages in `.toren/stack` whose version or revision changed (the rest come
   from the repository as it is published), `.toren/verify.sh` installs the

@@ -1,0 +1,63 @@
+name: toren-try
+
+# Build a change to the stack on GitHub before it goes to Toren: push it to a
+# branch named try/SOMETHING. It builds what toren-publish would build, checks it
+# the same way and runs the programs. It has no signing key and publishes nothing;
+# the packages are kept with the run for a week.
+
+on:
+  push:
+    branches: ["try/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toren-try-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PUBLISHED_URL: https://toren-linux.github.io/void-packages/current
+  TOREN_REPO: https://github.com/mohitjoer/Toren-Linux.git
+  TOREN_BRANCH: dev-unstable
+
+jobs:
+  try:
+    if: github.repository == 'Toren-Linux/void-packages'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Build the changed packages (Void container)
+        run: |
+          set -o pipefail
+          docker run --rm --privileged -v "$PWD":/vp -w /vp -e GITHUB_ACTIONS \
+            ghcr.io/void-linux/void-glibc-full:latest sh -euc '
+              xbps-install -Syu xbps >/dev/null && xbps-install -yu >/dev/null
+              xbps-install -y bash sudo curl git >/dev/null
+              sh .toren/publish.sh /vp/out/current '"$PUBLISHED_URL"
+          sudo chown -R "$(id -u):$(id -g)" .
+          echo "### Built" >>"$GITHUB_STEP_SUMMARY"
+          sed 's/^/- /' out/current/.built >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Check the stack against Toren's configuration (clean container)
+        run: |
+          git clone --depth 1 -b "$TOREN_BRANCH" "$TOREN_REPO" toren
+          docker run --rm -v "$PWD/out/current":/repo:ro -v "$PWD/toren":/toren:ro -v "$PWD/.toren":/scripts:ro -e GITHUB_ACTIONS \
+            ghcr.io/void-linux/void-glibc-full:latest sh /scripts/verify.sh /repo /toren
+
+      - name: Run the programs (clean container)
+        run: |
+          docker run --rm -v "$PWD/out/current":/repo:ro -v "$PWD/.toren":/scripts:ro \
+            ghcr.io/void-linux/void-glibc-full:latest sh /scripts/run-programs.sh /repo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: out/current/*.xbps
+          retention-days: 7
