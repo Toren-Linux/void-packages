@@ -18,7 +18,9 @@
 #
 # It prints one "pkg:old:new:upstream" line per update to $TOREN_BUMP_OUT
 # (default /tmp/toren-bump.changes) and exits 0 with nothing there when the
-# stack is current. Run it on a clean tree: each commit takes the index.
+# stack is current. A release that cannot be downloaded is noted and skipped; it
+# only fails the run when nothing else was updated. Run it on a clean tree: each
+# commit takes the index.
 set -eu
 
 ROOT=$(git rev-parse --show-toplevel)
@@ -55,8 +57,15 @@ stack | while read -r pkg upstream series; do
 		echo "$pkg: $cur is current" >&2
 		continue
 	fi
-	url=$(sed -n 's/^distfiles="\(.*\)"$/\1/p' "$tmpl" | sed "s/\${version}/$latest/g")
-	curl -fsSL --retry 3 -o "$WORK/$pkg.tar" "$url"
+	# "URL>NAME" saves the file under another name: only the URL is wanted
+	url=$(sed -n 's/^distfiles="\([^">]*\).*"$/\1/p' "$tmpl" | sed "s/\${version}/$latest/g")
+	# one package that cannot be fetched must not hold back the others
+	if ! curl -fsSL --retry 3 -o "$WORK/$pkg.tar" "$url"; then
+		echo "::warning::$pkg $latest could not be downloaded: $url" >&2
+		echo "- $pkg $latest could not be downloaded, so it stays at $cur: $url" >>"$NOTES"
+		touch "$WORK/failed"
+		continue
+	fi
 	sum=$(sha256sum "$WORK/$pkg.tar" | cut -d' ' -f1)
 	sed -i -e "s/^version=.*/version=$latest/" -e "s/^revision=.*/revision=1/" \
 		-e "s/^checksum=.*/checksum=$sum/" "$tmpl"
@@ -91,7 +100,11 @@ stack | while read -r pkg upstream series; do
 done
 
 # --- 2. rebuilds for changed sonames -----------------------------------------
-[ -s "$OUT" ] || exit 0
+# With no update there is no pull request to carry the notes: fail, to be seen.
+if [ ! -s "$OUT" ]; then
+	[ ! -e "$WORK/failed" ] || exit 1
+	exit 0
+fi
 updated=$(cut -d: -f1 "$OUT")
 touch "$WORK/soname"
 stack | while read -r dep _; do
