@@ -7,8 +7,6 @@ hostmakedepends="pkg-config cmake libzstd-devel"
 makedepends="openssl-devel libzstd-devel bzip2-devel"
 depends="usage"
 checkdepends="git"
-# compiling the test binary crashes rustc on GitHub's builders
-make_check=ci-skip
 short_desc="Polyglot runtime manager (asdf rust clone)"
 maintainer="Daniel Lewan <daniel@teddydd.me>"
 license="MIT"
@@ -16,6 +14,9 @@ homepage="https://github.com/jdx/mise"
 changelog="https://github.com/jdx/mise/releases"
 distfiles="https://github.com/jdx/mise/archive/v${version}.tar.gz>${pkgname}-${version}.tar.gz"
 checksum=737ca7a97e3920aa239c76977b9ac5a997f0b853c3dd5c1114a34a54395af7e2
+
+# compiling the test binary crashes rustc on GitHub's builders
+make_check=ci-skip
 
 case "$XBPS_TARGET_MACHINE" in
 	i686*) broken="runs out of memory" ;;
