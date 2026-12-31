@@ -7,6 +7,8 @@ hostmakedepends="pkg-config cmake libzstd-devel"
 makedepends="openssl-devel libzstd-devel bzip2-devel"
 depends="usage"
 checkdepends="git"
+# compiling the test binary crashes rustc on GitHub's builders
+make_check=ci-skip
 short_desc="Polyglot runtime manager (asdf rust clone)"
 maintainer="Daniel Lewan <daniel@teddydd.me>"
 license="MIT"

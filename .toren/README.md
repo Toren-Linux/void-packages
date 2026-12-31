@@ -26,7 +26,7 @@ Workflows (on `Toren`):
   bump pull request are never overwritten. `TOREN_BUMP_DRY=1 sh
   .toren/bump.sh` shows what it would do without committing.
 - Void's own `Check build` workflow lints and builds every package a pull
-  request changes.
+  request changes, here for x86_64 glibc only, the one Toren ships.
 
 - `toren-try`: on a push to a branch named `try/...`, builds and checks what
   `toren-publish` would, runs the programs, and publishes nothing.
