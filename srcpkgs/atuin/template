@@ -12,7 +12,7 @@ make_check_args="--workspace --exclude atuin-server --
 make_install_args="--path crates/atuin"
 hostmakedepends="pkg-config sqlite-devel openssl-devel"
 makedepends="sqlite-devel openssl-devel libzstd-devel"
-checkdepends="python3 git procps-ng"
+checkdepends="python3 git procps-ng dbus"
 short_desc="Magical shell history"
 maintainer="Alex March <alex@hosaka.cc>"
 license="MIT"
@@ -21,6 +21,7 @@ changelog="https://raw.githubusercontent.com/atuinsh/atuin/main/CHANGELOG.md"
 distfiles="https://github.com/atuinsh/atuin/archive/refs/tags/v${version}.tar.gz"
 checksum=ffb8f75dabdb7a1d0681888d8918a9fbb13859e09aebb5485e78942cb4edcefa
 
+# the desktop-capture tests start a dbus-daemon of their own
 # tests open SQLite with a 2s timeout, too tight for CI builders
 make_check_pre="env ATUIN_TEST_LOCAL_TIMEOUT=10"
 
