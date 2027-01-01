@@ -1,7 +1,7 @@
 # Template file for 'fastfetch'
 pkgname=fastfetch
 version=2.73.1
-revision=1
+revision=2
 build_style=cmake
 configure_args="-DENABLE_SYSTEM_YYJSON=ON -DBUILD_FLASHFETCH=OFF -DINSTALL_LICENSE=OFF"
 hostmakedepends="pkg-config python3"
