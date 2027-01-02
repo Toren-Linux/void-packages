@@ -1,6 +1,6 @@
 # Template file for 'mise'
 pkgname=mise
-version=2026.12.21
+version=2027.1.1
 revision=1
 build_style=cargo
 hostmakedepends="pkg-config cmake libzstd-devel"
@@ -13,7 +13,7 @@ license="MIT"
 homepage="https://github.com/jdx/mise"
 changelog="https://github.com/jdx/mise/releases"
 distfiles="https://github.com/jdx/mise/archive/v${version}.tar.gz>${pkgname}-${version}.tar.gz"
-checksum=737ca7a97e3920aa239c76977b9ac5a997f0b853c3dd5c1114a34a54395af7e2
+checksum=8ec5cad9d437e7c7664dd5d0a1f43fc4373d9ed938885da8d6b791486d4d3bf5
 
 # compiling the test binary crashes rustc on GitHub's builders
 make_check=ci-skip
